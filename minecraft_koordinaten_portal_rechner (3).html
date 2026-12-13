@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minecraft Koordinaten- & Portal-Rechner | EliWeg22</title>
+  <link rel="icon" type="image/png" href="bar.png" />
+  <!-- Tailwind CSS für responsives Layout und modernes Design -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono für präzise Koordinaten-Zahlen -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-main: #0b0d12;
+      --bg-card: #141720;
+      --bg-card-hover: #1b1f2b;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #6366f1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Gestochen scharfe Pixel-Art Darstellung für Minecraft-Texturen */
+    .pixel-art {
+      shape-rendering: crispEdges;
+      image-rendering: pixelated;
+    }
+
+    /* Obere Navigationsleiste (exakt aus Vorlage übernommen) */
+    .topbar {
+      width: 100%;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(11, 13, 18, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Startseiten-Knopf (Haus-Symbol) */
+    .home-btn {
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      text-decoration: none;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .home-btn:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .home-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: var(--accent);
+    }
+
+    /* Platz für logo.png (rechts vom Haus-Knopf) */
+    .site-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: contain;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Hauptbereich */
+    .content-container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 32px 20px 60px;
+      flex: 1;
+    }
+
+    /* Custom Number Input Styling (Pfeile ausblenden für sauberen Look) */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Subtile Karten-Styles passend zur Vorlage */
+    .mc-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .mc-card:hover {
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Toast Nachricht für Kopiervorgang */
+    #toast-notification {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background-color: #1e2230;
+      border: 1px solid var(--accent);
+      color: var(--text-main);
+      padding: 12px 18px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      z-index: 999;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    #toast-notification.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Oben links: Haus-Knopf, rechts daneben das Logo -->
+  <header class="topbar">
+    <div class="nav-left">
+      <a href="https://eliweg22.github.io/" class="home-btn" title="Startseite" aria-label="Startseite">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"></path>
+        </svg>
+      </a>
+      <img
+        src="logo.png"
+        alt="Logo"
+        class="site-logo"
+        onerror="this.style.visibility='hidden'"
+      />
+      <span class="text-sm font-medium text-gray-400 hidden sm:inline-block ml-1">Minecraft Tools</span>
+    </div>
+    
+    <div class="flex items-center gap-2">
+      <span class="text-xs font-mono-num px-2.5 py-1 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+        Java & Bedrock 1.21+
+      </span>
+    </div>
+  </header>
+
+  <!-- Hauptbereich -->
+  <main class="content-container">
+    
+    <!-- Kopfbereich / Titel -->
+    <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+            <!-- Kompass SVG -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+            </svg>
+          </span>
+          Koordinaten- & Portal-Rechner
+        </h1>
+        <p class="text-gray-400 text-sm sm:text-base mt-1.5">
+          Verknüpfe Nether-Portale präzise (1:8), finde exakte Chunk-Grenzen und prüfe ideale Y-Ebenen für Erze.
+        </p>
+      </div>
+
+      <!-- Schnell-Reset Button -->
+      <button 
+        onclick="resetCoordinates()" 
+        class="self-start md:self-auto px-3.5 py-2 rounded-xl bg-[#1b1f2b] hover:bg-[#252a3a] text-gray-300 text-xs font-medium border border-white/10 transition flex items-center gap-2 cursor-pointer"
+        title="Koordinaten auf 0 / 64 / 0 zurücksetzen"
+      >
+        <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+        Auf 0 / 64 / 0 setzen
+      </button>
+    </div>
+
+    <!-- F3+C Einfüge-Feld -->
+    <section class="mc-card p-4 sm:p-5 mb-5">
+      <label for="f3c-input" class="block text-xs font-medium text-gray-400 mb-1.5">
+        F3+C einfügen &ndash; erkennt Dimension und X/Y/Z automatisch
+      </label>
+      <input type="text" id="f3c-input" autocomplete="off" spellcheck="false"
+        oninput="parseF3C()"
+        placeholder="/execute in minecraft:overworld run tp @s 800.00 64.00 -400.00 0.0 0.0"
+        class="w-full bg-[#0b0d12] border border-white/10 focus:border-indigo-500 focus:outline-none rounded-xl py-2.5 px-3 text-white font-mono-num text-xs sm:text-sm transition" />
+      <span id="f3c-status" class="text-xs text-gray-500 mt-1.5 block">Tipp: Im Spiel F3+C drücken und hier mit Strg+V einfügen. Auch &bdquo;X Y Z&ldquo; funktioniert.</span>
+    </section>
+
+    <!-- SEKTION 1: Overworld <-> Nether Portal-Rechner -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">
+      
+      <!-- OVERWORLD KARTE -->
+      <div class="mc-card p-5 sm:p-6 relative overflow-hidden">
+        <!-- Farbiger Akzentstreifen oben -->
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400"></div>
+        
+        <div class="flex items-center justify-between mb-5">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+              <!-- Grasblock / Welt Icon -->
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                <line x1="12" y1="22.08" x2="12" y2="12"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-semibold text-white">Overworld</h2>
+              <span class="text-xs text-emerald-400 font-medium">Oberwelt (Maßstab 8×)</span>
+            </div>
+          </div>
+
+          <button 
+            onclick="copyCoords('overworld')" 
+            class="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 text-xs font-medium transition flex items-center gap-1.5 cursor-pointer"
+            title="Overworld-Koordinaten kopieren"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            Kopieren
+          </button>
+        </div>
+
+        <!-- Koordinaten Eingabefelder -->
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="ow-x" class="block text-xs font-medium text-gray-400 mb-1.5">X-Koordinate</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-red-400">X</span>
+              <input 
+                type="number" 
+                id="ow-x" 
+                value="800" 
+                step="any"
+                oninput="updateFromOverworld()"
+                class="w-full bg-[#0b0d12] border border-white/10 focus:border-emerald-500 focus:outline-none rounded-xl py-2.5 pl-7 pr-2.5 text-white font-mono-num text-sm sm:text-base transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="ow-y" class="block text-xs font-medium text-gray-400 mb-1.5">Y-Höhe (Opt.)</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-400">Y</span>
+              <input 
+                type="number" 
+                id="ow-y" 
+                value="64" 
+                step="1"
+                oninput="syncY('ow')"
+                class="w-full bg-[#0b0d12] border border-white/10 focus:border-emerald-500 focus:outline-none rounded-xl py-2.5 pl-7 pr-2.5 text-white font-mono-num text-sm sm:text-base transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="ow-z" class="block text-xs font-medium text-gray-400 mb-1.5">Z-Koordinate</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-blue-400">Z</span>
+              <input 
+                type="number" 
+                id="ow-z" 
+                value="-400" 
+                step="any"
+                oninput="updateFromOverworld()"
+                class="w-full bg-[#0b0d12] border border-white/10 focus:border-emerald-500 focus:outline-none rounded-xl py-2.5 pl-7 pr-2.5 text-white font-mono-num text-sm sm:text-base transition"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
+          <span>Tipp: Y-Höhe beim Verlinken möglichst angleichen.</span>
+          <span id="ow-tp-preview" class="font-mono-num text-gray-500">/tp 800 64 -400</span>
+        </div>
+      </div>
+
+      <!-- NETHER KARTE -->
+      <div class="mc-card p-5 sm:p-6 relative overflow-hidden">
+        <!-- Farbiger Akzentstreifen oben -->
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-600 to-orange-500"></div>
+        
+        <div class="flex items-center justify-between mb-5">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center text-rose-400">
+              <!-- Flamme / Nether Icon -->
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-semibold text-white">Nether</h2>
+              <span class="text-xs text-rose-400 font-medium">Unterwelt (Maßstab 1:8)</span>
+            </div>
+          </div>
+
+          <button 
+            onclick="copyCoords('nether')" 
+            class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-medium transition flex items-center gap-1.5 cursor-pointer"
+            title="Nether-Koordinaten kopieren"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            Kopieren
+          </button>
+        </div>
+
+        <!-- Koordinaten Eingabefelder -->
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="ne-x" class="block text-xs font-medium text-gray-400 mb-1.5">X-Koordinate</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-red-400">X</span>
+              <input 
+                type="number" 
+                id="ne-x" 
+                value="100" 
+                step="any"
+                oninput="updateFromNether()"
+                class="w-full bg-[#0b0d12] border border-white/10 focus:border-rose-500 focus:outline-none rounded-xl py-2.5 pl-7 pr-2.5 text-white font-mono-num text-sm sm:text-base transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="ne-y" class="block text-xs font-medium text-gray-400 mb-1.5">Y-Höhe (Opt.)</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-400">Y</span>
+              <input 
+                type="number" 
+                id="ne-y" 
+                value="64" 
+                step="1"
+                oninput="syncY('ne')"
+                class="w-full bg-[#0b0d12] border border-white/10 focus:border-rose-500 focus:outline-none rounded-xl py-2.5 pl-7 pr-2.5 text-white font-mono-num text-sm sm:text-base transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="ne-z" class="block text-xs font-medium text-gray-400 mb-1.5">Z-Koordinate</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-blue-400">Z</span>
+              <input 
+                type="number" 
+                id="ne-z" 
+                value="-50" 
+                step="any"
+                oninput="updateFromNether()"
+                class="w-full bg-[#0b0d12] border border-white/10 focus:border-rose-500 focus:outline-none rounded-xl py-2.5 pl-7 pr-2.5 text-white font-mono-num text-sm sm:text-base transition"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
+          <span>Nether-Dach ab <strong class="text-gray-300">Y = 128</strong> (Java).</span>
+          <span id="ne-tp-preview" class="font-mono-num text-gray-500">/tp 100 64 -50</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Portal-Suchradius Hinweis -->
+    <div class="mc-card p-4 sm:p-5 mb-8 flex gap-3 items-start">
+      <div class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 shrink-0 text-sm font-bold">i</div>
+      <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+        <strong class="text-gray-200">Portal-Suchradius:</strong> Beim Betreten eines Portals sucht Minecraft ein bestehendes Portal in der Zieldimension.
+        Reist du in den <strong class="text-rose-300">Nether</strong>, liegt der Suchradius bei etwa <strong class="text-white">16 Blöcken</strong>,
+        reist du zurück in die <strong class="text-emerald-300">Overworld</strong>, bei etwa <strong class="text-white">128 Blöcken</strong>.
+        Stehen zwei Portale näher beieinander, kann das falsche gewählt werden. Halte daher im Nether genug Abstand oder nutze die berechneten Koordinaten für den Bau.
+      </p>
+    </div>
+
+    <!-- SEKTION 2: Chunk-Grenzen & Regions-Rechner -->
+    <section class="mc-card p-5 sm:p-6 mb-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400">
+            <!-- Gitter / Chunk Icon -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <line x1="3" y1="9" x2="21" y2="9"/>
+              <line x1="3" y1="15" x2="21" y2="15"/>
+              <line x1="9" y1="3" x2="9" y2="21"/>
+              <line x1="15" y1="3" x2="15" y2="21"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-white">Chunk-Grenzen & Block-Position</h2>
+            <p class="text-xs text-gray-400">Berechnet automatisch den 16×16 Chunk für deine Koordinaten (ideal für Farmen & Slime-Chunks).</p>
+          </div>
+        </div>
+
+        <!-- Dimension-Umschalter für Chunk-Berechnung -->
+        <div class="inline-flex rounded-xl bg-[#0b0d12] p-1 border border-white/10 self-start">
+          <button 
+            id="btn-chunk-ow"
+            onclick="setChunkDimension('ow')"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition cursor-pointer"
+          >
+            Overworld-Pos
+          </button>
+          <button 
+            id="btn-chunk-ne"
+            onclick="setChunkDimension('ne')"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white transition cursor-pointer"
+          >
+            Nether-Pos
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+        <!-- Daten-Kacheln -->
+        <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Chunk Koordinaten -->
+          <div class="bg-[#0b0d12] border border-white/5 rounded-xl p-4">
+            <span class="text-xs text-gray-400 block mb-1">Chunk-Koordinaten (F3)</span>
+            <div id="chunk-coords" class="text-lg sm:text-xl font-bold font-mono-num text-indigo-400">
+              Chunk: 50, -25
+            </div>
+            <span id="region-file" class="text-xs text-gray-500 font-mono-num mt-1 block">
+              Region: r.1.-1.mca
+            </span>
+          </div>
+
+          <!-- Block Grenzen (Von - Bis) -->
+          <div class="bg-[#0b0d12] border border-white/5 rounded-xl p-4">
+            <span class="text-xs text-gray-400 block mb-1">Exakte Chunk-Grenzen (Blöcke)</span>
+            <div class="text-sm font-mono-num text-white mt-1 space-y-1">
+              <div class="flex justify-between">
+                <span class="text-gray-400">X-Bereich:</span>
+                <span id="chunk-x-bounds" class="font-semibold text-emerald-400">800 bis 815</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Z-Bereich:</span>
+                <span id="chunk-z-bounds" class="font-semibold text-blue-400">-400 bis -385</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Relative Position im Chunk (0-15) -->
+          <div class="bg-[#0b0d12] border border-white/5 rounded-xl p-4">
+            <span class="text-xs text-gray-400 block mb-1">Position im Chunk (0 bis 15)</span>
+            <div id="chunk-rel-pos" class="text-base sm:text-lg font-bold font-mono-num text-gray-200">
+              X: 0 &nbsp;|&nbsp; Z: 0
+            </div>
+            <span id="chunk-edge-hint" class="text-xs text-amber-400/90 mt-1 block">
+              Direkt auf der nordwestlichen Ecke!
+            </span>
+          </div>
+
+          <!-- Eckpunkte des Chunks -->
+          <div class="bg-[#0b0d12] border border-white/5 rounded-xl p-4">
+            <span class="text-xs text-gray-400 block mb-1">Chunk-Eckpunkte (NW / SO)</span>
+            <div class="text-xs font-mono-num text-gray-300 mt-1.5 space-y-1">
+              <div class="flex justify-between">
+                <span class="text-gray-500">Nordwest (Min):</span>
+                <span id="chunk-nw">800 / -400</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-500">Südost (Max):</span>
+                <span id="chunk-so">815 / -385</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visuelle 16x16 Mini-Map des Chunks -->
+        <div class="bg-[#0b0d12] border border-white/5 rounded-xl p-4 flex flex-col items-center justify-center">
+          <div class="text-xs text-gray-400 mb-2 flex items-center justify-between w-full">
+            <span>16×16 Chunk-Ansicht</span>
+            <span class="text-[11px] text-indigo-400 font-mono-num">Norden ↑</span>
+          </div>
+          
+          <!-- 16x16 Raster Container -->
+          <div id="chunk-visual-grid" class="grid gap-[1px] bg-white/10 p-[1px] rounded-lg w-44 h-44 border border-white/10" style="grid-template-columns: repeat(16, minmax(0, 1fr));">
+            <!-- Wird per JS mit 256 Zellen gefüllt -->
+          </div>
+          
+          <div class="mt-2.5 flex items-center gap-3 text-[11px] text-gray-400">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></span> Deine Position</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-white/10 inline-block"></span> Chunk-Rand</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stronghold-Triangulation -->
+    <section class="mc-card p-5 sm:p-6 mb-8">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/25 flex items-center justify-center text-purple-400">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="1" x2="12" y2="5"/></svg>
+        </div>
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-white">Stronghold-Triangulation</h2>
+          <p class="text-xs text-gray-400">Wirf zwei Enderaugen von verschiedenen Orten. Trage Position (F3) und Blickwinkel (Yaw, erste Zahl hinter &bdquo;Facing&ldquo;) ein.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-[#0b0d12] border border-white/5 rounded-xl p-4">
+          <span class="text-xs font-semibold text-purple-300 block mb-3">Wurf 1</span>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+            <label for="sh-x1" class="block text-xs font-medium text-gray-400 mb-1.5">X</label>
+            <input type="number" id="sh-x1" step="any" placeholder="0" oninput="calcStronghold()"
+              class="w-full bg-[#0b0d12] border border-white/10 focus:border-purple-500 focus:outline-none rounded-xl py-2.5 px-3 text-white font-mono-num text-sm transition" />
+          </div>
+            <div>
+            <label for="sh-z1" class="block text-xs font-medium text-gray-400 mb-1.5">Z</label>
+            <input type="number" id="sh-z1" step="any" placeholder="0" oninput="calcStronghold()"
+              class="w-full bg-[#0b0d12] border border-white/10 focus:border-purple-500 focus:outline-none rounded-xl py-2.5 px-3 text-white font-mono-num text-sm transition" />
+          </div>
+            <div>
+            <label for="sh-a1" class="block text-xs font-medium text-gray-400 mb-1.5">Winkel</label>
+            <input type="number" id="sh-a1" step="any" placeholder="0" oninput="calcStronghold()"
+              class="w-full bg-[#0b0d12] border border-white/10 focus:border-purple-500 focus:outline-none rounded-xl py-2.5 px-3 text-white font-mono-num text-sm transition" />
+          </div>
+          </div>
+        </div>
+        <div class="bg-[#0b0d12] border border-white/5 rounded-xl p-4">
+          <span class="text-xs font-semibold text-purple-300 block mb-3">Wurf 2 (mindestens ~100 Blöcke versetzt)</span>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+            <label for="sh-x2" class="block text-xs font-medium text-gray-400 mb-1.5">X</label>
+            <input type="number" id="sh-x2" step="any" placeholder="0" oninput="calcStronghold()"
+              class="w-full bg-[#0b0d12] border border-white/10 focus:border-purple-500 focus:outline-none rounded-xl py-2.5 px-3 text-white font-mono-num text-sm transition" />
+          </div>
+            <div>
+            <label for="sh-z2" class="block text-xs font-medium text-gray-400 mb-1.5">Z</label>
+            <input type="number" id="sh-z2" step="any" placeholder="0" oninput="calcStronghold()"
+              class="w-full bg-[#0b0d12] border border-white/10 focus:border-purple-500 focus:outline-none rounded-xl py-2.5 px-3 text-white font-mono-num text-sm transition" />
+          </div>
+            <div>
+            <label for="sh-a2" class="block text-xs font-medium text-gray-400 mb-1.5">Winkel</label>
+            <input type="number" id="sh-a2" step="any" placeholder="0" oninput="calcStronghold()"
+              class="w-full bg-[#0b0d12] border border-white/10 focus:border-purple-500 focus:outline-none rounded-xl py-2.5 px-3 text-white font-mono-num text-sm transition" />
+          </div>
+          </div>
+        </div>
+      </div>
+      <div id="sh-result" class="mt-4 bg-[#0b0d12] border border-white/5 rounded-xl p-4 text-sm text-gray-500">
+        Trage beide Würfe ein, um die geschätzte Stronghold-Position zu berechnen.
+      </div>
+    </section>
+
+    <!-- SEKTION 3: Optimale Abbauhöhen für Erze (Y-Level Guide) -->
+    <section class="mc-card p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400">
+            <!-- Spitzhacke / Diamant Icon -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 3h12l4 6-10 13L2 9Z"/>
+              <path d="M11 3 8 9l4 13 4-13-3-6"/>
+              <path d="M2 9h20"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-white">Optimale Erz-Höhen (Y-Level)</h2>
+            <p class="text-xs text-gray-400">Aktuelle Weltgenerierung (1.18 bis 1.21+). Klicke auf ein Erz, um dessen Y-Höhe zu übernehmen.</p>
+          </div>
+        </div>
+
+        <!-- Filter & Suche -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-[#0b0d12] p-1 border border-white/10">
+            <button onclick="filterOres('all')" id="filter-all" class="ore-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white/10 text-white transition cursor-pointer">Alle</button>
+            <button onclick="filterOres('overworld')" id="filter-overworld" class="ore-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-gray-400 hover:text-white transition cursor-pointer">Overworld</button>
+            <button onclick="filterOres('nether')" id="filter-nether" class="ore-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-gray-400 hover:text-white transition cursor-pointer">Nether</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Erz-Karten Grid -->
+      <div id="ores-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <!-- Wird dynamisch über JavaScript gerendert -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Benachrichtigung -->
+  <div id="toast-notification">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span id="toast-message">Koordinaten kopiert!</span>
+  </div>
+
+  <script>
+    // Aktuelle Dimension für die Chunk-Anzeige ('ow' oder 'ne')
+    let activeChunkDim = 'ow';
+    let currentOreFilter = 'all';
+
+    // Datenbank der Minecraft Erze mit originalen Texturen direkt aus dem offiziellen Minecraft Wiki
+    const oresData = [
+      {
+        id: 'diamond',
+        name: 'Diamanterz',
+        dimension: 'overworld',
+        bestY: -59,
+        range: 'Y -64 bis 16',
+        tip: 'Y = -59 (knapp über Grundgestein) oder große geflutete Höhlen absuchen.',
+        color: '#22d3ee',
+        badgeBg: 'rgba(34, 211, 238, 0.12)',
+        textureUrl: 'https://minecraft.wiki/images/Diamond_JE3_BE3.png'
+      },
+      {
+        id: 'ancient_debris',
+        name: 'Antiker Schrott (Netherite)',
+        dimension: 'nether',
+        bestY: 15,
+        range: 'Y 8 bis 22',
+        tip: 'Y = 15 im Nether. Betten-Mining oder TNT-Tunnel sind am effizientesten.',
+        color: '#a855f7',
+        badgeBg: 'rgba(138, 86, 68, 0.22)',
+        textureUrl: 'https://minecraft.wiki/images/Ancient_Debris_JE1_BE1.png'
+      },
+      {
+        id: 'iron',
+        name: 'Eisenerz',
+        dimension: 'overworld',
+        bestY: 16,
+        range: 'Y -64 bis 320',
+        tip: 'Y = 16 unter Tage oder hoch oben auf Bergen bei Y = 232.',
+        color: '#e5e7eb',
+        badgeBg: 'rgba(216, 175, 147, 0.16)',
+        textureUrl: 'https://minecraft.wiki/images/Raw_Iron_JE3_BE2.png'
+      },
+      {
+        id: 'gold',
+        name: 'Golderz',
+        dimension: 'overworld',
+        bestY: -16,
+        range: 'Y -64 bis 32 (Tafelberg: 32–256)',
+        tip: 'Y = -16 allgemein. Im Tafelberg-Biom (Badlands) extrem häufig bis Y = 256!',
+        color: '#facc15',
+        badgeBg: 'rgba(250, 204, 21, 0.14)',
+        textureUrl: 'https://minecraft.wiki/images/Raw_Gold_JE3_BE2.png'
+      },
+      {
+        id: 'redstone',
+        name: 'Redstone-Erz',
+        dimension: 'overworld',
+        bestY: -59,
+        range: 'Y -64 bis 15',
+        tip: 'Y = -59. Wird häufig zusammen mit Diamanten gefunden.',
+        color: '#f43f5e',
+        badgeBg: 'rgba(244, 63, 94, 0.14)',
+        textureUrl: 'https://minecraft.wiki/images/Redstone_Dust_JE2_BE2.png'
+      },
+      {
+        id: 'lapis',
+        name: 'Lapislazuli-Erz',
+        dimension: 'overworld',
+        bestY: -1,
+        range: 'Y -64 bis 64',
+        tip: 'Y = -1. Vergrabenes Lapis (ohne Luftkontakt) spawnt deutlich häufiger.',
+        color: '#3b82f6',
+        badgeBg: 'rgba(59, 130, 246, 0.14)',
+        textureUrl: 'https://minecraft.wiki/images/Lapis_Lazuli_JE2_BE2.png'
+      },
+      {
+        id: 'emerald',
+        name: 'Smaragderz',
+        dimension: 'overworld',
+        bestY: 236,
+        range: 'Y -16 bis 320 (Nur Berge)',
+        tip: 'Nur in Berg-Biomen (Jagged Peaks, Frozen Peaks). Je höher, desto besser!',
+        color: '#10b981',
+        badgeBg: 'rgba(16, 185, 129, 0.14)',
+        textureUrl: 'https://minecraft.wiki/images/Emerald_JE3_BE3.png'
+      },
+      {
+        id: 'coal',
+        name: 'Steinkohle',
+        dimension: 'overworld',
+        bestY: 96,
+        range: 'Y 0 bis 320',
+        tip: 'Y = 96 oder hoch in den Bergen (Y = 136+). Unter Y = 0 gibt es keine Kohle.',
+        color: '#9ca3af',
+        badgeBg: 'rgba(156, 163, 175, 0.14)',
+        textureUrl: 'https://minecraft.wiki/images/Coal_JE4_BE3.png'
+      },
+      {
+        id: 'copper',
+        name: 'Kupfererz',
+        dimension: 'overworld',
+        bestY: 48,
+        range: 'Y -16 bis 112',
+        tip: 'Y = 48. Besonders große Adern in Tropfsteinhöhlen (Dripstone Caves).',
+        color: '#f97316',
+        badgeBg: 'rgba(249, 115, 22, 0.14)',
+        textureUrl: 'https://minecraft.wiki/images/Raw_Copper_JE3_BE2.png'
+      }
+    ];
+
+    // Initialisierung beim Laden der Seite
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        buildChunkGrid();
+        renderOres();
+        updateFromOverworld();
+      } catch (err) {
+        showToast('Fehler beim Initialisieren der Ansicht');
+      }
+    });
+
+    // 16x16 Mini-Grid für Chunk-Visualisierung aufbauen
+    function buildChunkGrid() {
+      const grid = document.getElementById('chunk-visual-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      for (let z = 0; z < 16; z++) {
+        for (let x = 0; x < 16; x++) {
+          const cell = document.createElement('div');
+          cell.id = `chunk-cell-${x}-${z}`;
+          const isEdge = (x === 0 || x === 15 || z === 0 || z === 15);
+          cell.className = isEdge ? 'bg-white/10 rounded-[1px]' : 'bg-[#141720] rounded-[1px]';
+          cell.title = `Relativ im Chunk: X=${x}, Z=${z}`;
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    // Umrechnung: Overworld -> Nether (geteilt durch 8)
+    function updateFromOverworld() {
+      const owX = parseFloat(document.getElementById('ow-x').value);
+      const owZ = parseFloat(document.getElementById('ow-z').value);
+
+      if (!isNaN(owX)) {
+        document.getElementById('ne-x').value = Math.floor(owX / 8);
+      } else {
+        document.getElementById('ne-x').value = '';
+      }
+
+      if (!isNaN(owZ)) {
+        document.getElementById('ne-z').value = Math.floor(owZ / 8);
+      } else {
+        document.getElementById('ne-z').value = '';
+      }
+
+      updateTpPreviews();
+      updateChunkInfo();
+    }
+
+    // Umrechnung: Nether -> Overworld (mal 8)
+    function updateFromNether() {
+      const neX = parseFloat(document.getElementById('ne-x').value);
+      const neZ = parseFloat(document.getElementById('ne-z').value);
+
+      if (!isNaN(neX)) {
+        document.getElementById('ow-x').value = Math.floor(neX * 8);
+      } else {
+        document.getElementById('ow-x').value = '';
+      }
+
+      if (!isNaN(neZ)) {
+        document.getElementById('ow-z').value = Math.floor(neZ * 8);
+      } else {
+        document.getElementById('ow-z').value = '';
+      }
+
+      updateTpPreviews();
+      updateChunkInfo();
+    }
+
+    // Y-Höhe zwischen beiden Dimensionen synchronisieren
+    function syncY(source) {
+      if (source === 'ow') {
+        document.getElementById('ne-y').value = document.getElementById('ow-y').value;
+      } else {
+        document.getElementById('ow-y').value = document.getElementById('ne-y').value;
+      }
+      updateTpPreviews();
+    }
+
+    // /tp Vorschau aktualisieren
+    function updateTpPreviews() {
+      const owX = document.getElementById('ow-x').value || 0;
+      const owY = document.getElementById('ow-y').value || 64;
+      const owZ = document.getElementById('ow-z').value || 0;
+      document.getElementById('ow-tp-preview').textContent = `/tp ${Math.floor(owX)} ${Math.floor(owY)} ${Math.floor(owZ)}`;
+
+      const neX = document.getElementById('ne-x').value || 0;
+      const neY = document.getElementById('ne-y').value || 64;
+      const neZ = document.getElementById('ne-z').value || 0;
+      document.getElementById('ne-tp-preview').textContent = `/tp ${Math.floor(neX)} ${Math.floor(neY)} ${Math.floor(neZ)}`;
+    }
+
+    // Dimension für Chunk-Rechner umschalten
+    function setChunkDimension(dim) {
+      activeChunkDim = dim;
+      const btnOw = document.getElementById('btn-chunk-ow');
+      const btnNe = document.getElementById('btn-chunk-ne');
+
+      if (dim === 'ow') {
+        btnOw.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 text-white transition cursor-pointer';
+        btnNe.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white transition cursor-pointer';
+      } else {
+        btnNe.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-600 text-white transition cursor-pointer';
+        btnOw.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white transition cursor-pointer';
+      }
+      updateChunkInfo();
+    }
+
+    // Chunk-Grenzen & Position berechnen
+    function updateChunkInfo() {
+      const rawX = activeChunkDim === 'ow'
+        ? parseFloat(document.getElementById('ow-x').value)
+        : parseFloat(document.getElementById('ne-x').value);
+      const rawZ = activeChunkDim === 'ow'
+        ? parseFloat(document.getElementById('ow-z').value)
+        : parseFloat(document.getElementById('ne-z').value);
+
+      const blockX = isNaN(rawX) ? 0 : Math.floor(rawX);
+      const blockZ = isNaN(rawZ) ? 0 : Math.floor(rawZ);
+
+      const chunkX = Math.floor(blockX / 16);
+      const chunkZ = Math.floor(blockZ / 16);
+
+      const regionX = Math.floor(chunkX / 32);
+      const regionZ = Math.floor(chunkZ / 32);
+
+      const minX = chunkX * 16;
+      const maxX = minX + 15;
+      const minZ = chunkZ * 16;
+      const maxZ = minZ + 15;
+
+      const relX = ((blockX % 16) + 16) % 16;
+      const relZ = ((blockZ % 16) + 16) % 16;
+
+      document.getElementById('chunk-coords').textContent = `Chunk: ${chunkX}, ${chunkZ}`;
+      document.getElementById('region-file').textContent = `Region-Datei: r.${regionX}.${regionZ}.mca`;
+      document.getElementById('chunk-x-bounds').textContent = `${minX} bis ${maxX}`;
+      document.getElementById('chunk-z-bounds').textContent = `${minZ} bis ${maxZ}`;
+      document.getElementById('chunk-rel-pos').innerHTML = `X: ${relX} &nbsp;|&nbsp; Z: ${relZ}`;
+      document.getElementById('chunk-nw').textContent = `${minX} / ${minZ}`;
+      document.getElementById('chunk-so').textContent = `${maxX} / ${maxZ}`;
+
+      const edgeHint = document.getElementById('chunk-edge-hint');
+      if ((relX === 0 || relX === 15) && (relZ === 0 || relZ === 15)) {
+        edgeHint.textContent = 'Du stehst exakt auf einer Chunk-Ecke!';
+        edgeHint.className = 'text-xs text-emerald-400 mt-1 block';
+      } else if (relX === 0 || relX === 15 || relZ === 0 || relZ === 15) {
+        edgeHint.textContent = 'Du stehst direkt auf der äußeren Chunk-Grenze.';
+        edgeHint.className = 'text-xs text-amber-400 mt-1 block';
+      } else {
+        edgeHint.textContent = 'Im Inneren des Chunks (kein Randblock).';
+        edgeHint.className = 'text-xs text-gray-500 mt-1 block';
+      }
+
+      for (let z = 0; z < 16; z++) {
+        for (let x = 0; x < 16; x++) {
+          const cell = document.getElementById(`chunk-cell-${x}-${z}`);
+          if (!cell) continue;
+          const isEdge = (x === 0 || x === 15 || z === 0 || z === 15);
+          if (x === relX && z === relZ) {
+            cell.className = activeChunkDim === 'ow'
+              ? 'bg-indigo-500 shadow-[0_0_8px_#6366f1] rounded-[1px] scale-110 z-10'
+              : 'bg-rose-500 shadow-[0_0_8px_#f43f5e] rounded-[1px] scale-110 z-10';
+          } else {
+            cell.className = isEdge ? 'bg-white/10 rounded-[1px]' : 'bg-[#141720] rounded-[1px]';
+          }
+        }
+      }
+    }
+
+    // Erze filtern & anzeigen
+    function filterOres(filter) {
+      currentOreFilter = filter;
+      document.querySelectorAll('.ore-filter-btn').forEach(btn => {
+        btn.className = 'ore-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-gray-400 hover:text-white transition cursor-pointer';
+      });
+      const activeBtn = document.getElementById(`filter-${filter}`);
+      if (activeBtn) {
+        activeBtn.className = 'ore-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white/10 text-white transition cursor-pointer';
+      }
+      renderOres();
+    }
+
+    function renderOres() {
+      const grid = document.getElementById('ores-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      const filtered = oresData.filter(ore => currentOreFilter === 'all' || ore.dimension === currentOreFilter);
+
+      filtered.forEach(ore => {
+        const dimLabel = ore.dimension === 'overworld' ? 'Overworld' : 'Nether';
+        const dimBadgeClass = ore.dimension === 'overworld'
+          ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+          : 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+
+        const card = document.createElement('div');
+        card.className = 'bg-[#0b0d12] hover:bg-[#10131b] border border-white/5 hover:border-white/15 rounded-xl p-4 transition cursor-pointer flex flex-col justify-between group';
+        card.onclick = () => applyOreY(ore);
+        card.title = `Klicken, um Y = ${ore.bestY} oben in den Rechner zu übernehmen`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 p-1" style="background-color: ${ore.badgeBg}">
+                  <img
+                    src="${ore.textureUrl}"
+                    alt="${ore.name}"
+                    class="w-7 h-7 object-contain pixel-art"
+                    loading="lazy"
+                    onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 32 32\'><rect width=\'32\' height=\'32\' rx=\'6\' fill=\'${ore.color}\'/><text x=\'16\' y=\'23\' font-size=\'18\' font-family=\'sans-serif\' font-weight=\'700\' text-anchor=\'middle\' fill=\'#0b0d12\'>${ore.name.charAt(0)}</text></svg>')"
+                  />
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-white group-hover:text-indigo-300 transition">${ore.name}</h3>
+                  <span class="text-[11px] px-1.5 py-0.5 rounded border ${dimBadgeClass} inline-block mt-0.5">${dimLabel}</span>
+                </div>
+              </div>
+
+              <div class="text-right shrink-0">
+                <span class="text-[11px] text-gray-500 block">Ideal</span>
+                <span class="font-mono-num text-sm font-bold px-2 py-0.5 rounded-md bg-white/5 text-white border border-white/10 whitespace-nowrap inline-block">
+                  Y = ${ore.bestY}
+                </span>
+              </div>
+            </div>
+
+            <p class="text-xs text-gray-400 leading-relaxed mb-3">
+              ${ore.tip}
+            </p>
+          </div>
+
+          <div class="pt-2.5 border-t border-white/5 flex items-center justify-between text-[11px]">
+            <span class="text-gray-500 font-mono-num">Vorkommen: ${ore.range}</span>
+            <span class="text-indigo-400 opacity-0 group-hover:opacity-100 transition font-medium">Y übernehmen →</span>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    // Y-Wert eines Erzes direkt in den Rechner übernehmen
+    function applyOreY(ore) {
+      document.getElementById('ow-y').value = ore.bestY;
+      document.getElementById('ne-y').value = ore.bestY;
+      updateTpPreviews();
+      showToast(`Y = ${ore.bestY} (${ore.name}) übernommen!`);
+    }
+
+    // Koordinaten zurücksetzen
+    function resetCoordinates() {
+      document.getElementById('ow-x').value = 0;
+      document.getElementById('ow-y').value = 64;
+      document.getElementById('ow-z').value = 0;
+      document.getElementById('ne-y').value = 64;
+      updateFromOverworld();
+      showToast('Koordinaten auf 0 / 64 / 0 zurückgesetzt');
+    }
+
+    // Koordinaten in die Zwischenablage kopieren (iFrame-sicher über execCommand)
+    function copyCoords(dim) {
+      let text = '';
+      if (dim === 'overworld') {
+        const x = Math.floor(parseFloat(document.getElementById('ow-x').value) || 0);
+        const y = Math.floor(parseFloat(document.getElementById('ow-y').value) || 64);
+        const z = Math.floor(parseFloat(document.getElementById('ow-z').value) || 0);
+        text = `Overworld: ${x} ${y} ${z}`;
+      } else {
+        const x = Math.floor(parseFloat(document.getElementById('ne-x').value) || 0);
+        const y = Math.floor(parseFloat(document.getElementById('ne-y').value) || 64);
+        const z = Math.floor(parseFloat(document.getElementById('ne-z').value) || 0);
+        text = `Nether: ${x} ${y} ${z}`;
+      }
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Kopiert: "${text}"`);
+      } catch (err) {
+        showToast('Kopieren fehlgeschlagen');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // F3+C Zwischenablage-Parser
+    function parseF3C() {
+      const raw = document.getElementById('f3c-input').value.trim();
+      const status = document.getElementById('f3c-status');
+      if (!raw) return;
+
+      const num = '(-?\\d+(?:\\.\\d+)?)';
+      const m = raw.match(new RegExp('@s\\s+' + num + '\\s+' + num + '\\s+' + num))
+             || raw.match(new RegExp('^' + num + '[\\s,]+' + num + '[\\s,]+' + num + '$'));
+      if (!m) {
+        status.textContent = 'Keine Koordinaten erkannt.';
+        status.className = 'text-xs text-rose-400 mt-1.5 block';
+        return;
+      }
+      const dimM = raw.match(/minecraft:(overworld|the_nether|the_end)/i);
+      const dim = dimM ? dimM[1].toLowerCase() : 'overworld';
+      if (dim === 'the_end') {
+        status.textContent = 'The End wird nicht umgerechnet (kein Portal-Maßstab).';
+        status.className = 'text-xs text-amber-400 mt-1.5 block';
+        return;
+      }
+
+      const x = Math.floor(parseFloat(m[1]));
+      const y = Math.floor(parseFloat(m[2]));
+      const z = Math.floor(parseFloat(m[3]));
+
+      if (dim === 'the_nether') {
+        document.getElementById('ne-x').value = x;
+        document.getElementById('ne-y').value = y;
+        document.getElementById('ne-z').value = z;
+        updateFromNether();
+        syncY('ne');
+        setChunkDimension('ne');
+      } else {
+        document.getElementById('ow-x').value = x;
+        document.getElementById('ow-y').value = y;
+        document.getElementById('ow-z').value = z;
+        updateFromOverworld();
+        syncY('ow');
+        setChunkDimension('ow');
+      }
+      const label = dim === 'the_nether' ? 'Nether' : 'Overworld';
+      status.textContent = `Erkannt: ${label} ${x} ${y} ${z}`;
+      status.className = 'text-xs text-emerald-400 mt-1.5 block';
+    }
+
+    // Stronghold-Triangulation aus zwei Enderaugen-Würfen
+    function calcStronghold() {
+      const g = id => parseFloat(document.getElementById(id).value);
+      const out = document.getElementById('sh-result');
+      const v = ['sh-x1','sh-z1','sh-a1','sh-x2','sh-z2','sh-a2'].map(g);
+      if (v.some(isNaN)) {
+        out.className = 'mt-4 bg-[#0b0d12] border border-white/5 rounded-xl p-4 text-sm text-gray-500';
+        out.textContent = 'Trage beide Würfe ein, um die geschätzte Stronghold-Position zu berechnen.';
+        return;
+      }
+      const [x1, z1, a1, x2, z2, a2] = v;
+      // Minecraft-Yaw: 0 = Süden (+Z), 90 = Westen (-X)
+      const d1 = [-Math.sin(a1 * Math.PI / 180), Math.cos(a1 * Math.PI / 180)];
+      const d2 = [-Math.sin(a2 * Math.PI / 180), Math.cos(a2 * Math.PI / 180)];
+      const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+      const denom = cross(d1, d2);
+      if (Math.abs(denom) < 1e-4) {
+        out.className = 'mt-4 bg-[#0b0d12] border border-rose-500/30 rounded-xl p-4 text-sm text-rose-400';
+        out.textContent = 'Die Blickrichtungen sind (fast) parallel. Wirf das zweite Auge von einem Ort seitlich versetzt.';
+        return;
+      }
+      const w = [x2 - x1, z2 - z1];
+      const t = cross(w, d2) / denom;
+      const s = cross(w, d1) / denom;
+      const rx = Math.round(x1 + t * d1[0]);
+      const rz = Math.round(z1 + t * d1[1]);
+      const dist = Math.round(Math.hypot(rx, rz));
+      const warn = (t < 0 || s < 0)
+        ? '<div class="text-amber-400 text-xs mb-2">Achtung: Der Schnittpunkt liegt hinter einem der Würfe. Prüfe die Winkel.</div>' : '';
+      out.className = 'mt-4 bg-[#0b0d12] border border-purple-500/30 rounded-xl p-4 text-sm text-gray-300';
+      out.innerHTML = warn + `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono-num">
+          <div><span class="text-xs text-gray-500 block font-sans">Geschätzte Position</span><span class="text-purple-300 font-bold">X ${rx} / Z ${rz}</span></div>
+          <div><span class="text-xs text-gray-500 block font-sans">Chunk</span><span class="text-white">${Math.floor(rx / 16)}, ${Math.floor(rz / 16)}</span></div>
+          <div><span class="text-xs text-gray-500 block font-sans">Abstand zu 0/0</span><span class="text-white">~${dist} Blöcke</span></div>
+        </div>
+        <div class="mt-3 text-xs text-gray-400 font-mono-num">Nether-Äquivalent: ${Math.floor(rx / 8)} / ${Math.floor(rz / 8)} &nbsp;|&nbsp; /tp @s ${rx} 40 ${rz}</div>
+        <div class="mt-2 text-xs text-gray-500 font-sans">Die Position ist eine Schätzung. Lauf hin, wirf erneut und grabe dich dann bei etwa Y = 40 nach unten.</div>`;
+    }
+
+    // Toast-Nachricht einblenden
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2600);
+    }
+  </script>
+</body>
+</html>
